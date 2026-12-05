@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3eadc">
+<title>Угадай факты обо мне 🤎</title>
+<style>
+:root{--bg:#f3eadc;--paper:#fffaf2;--ink:#594638;--muted:#927d6b;--accent:#b88f70;--accent2:#e7d4bd;--good:#63836a;--bad:#b66d62}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:linear-gradient(145deg,#f5eee4,#eadcc9);color:var(--ink);font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;display:flex;justify-content:center;padding:24px 14px}
+main{width:min(100%,560px);margin:auto}
+header{text-align:center;margin:10px 0 22px}
+.eyebrow{letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-size:11px;font-weight:700}
+h1{font-family:Georgia,serif;font-size:clamp(30px,8vw,43px);font-weight:500;margin:10px 0 8px}
+.subtitle{color:var(--muted);font-size:14px}
+.card{background:var(--paper);border:1px solid #e8dac8;border-radius:25px;padding:24px;box-shadow:0 14px 38px #725b3b18}
+.progress-line{height:7px;background:#eee3d5;border-radius:20px;overflow:hidden;margin:8px 0 10px}
+.progress-fill{height:100%;width:0;background:var(--accent);border-radius:20px;transition:width .25s}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;font-weight:700}
+.question{font-family:Georgia,serif;font-size:23px;line-height:1.3;margin:25px 0 20px}
+.answers{display:grid;gap:10px}
+.answer{width:100%;border:1px solid #e6d7c5;background:#fffdf9;color:var(--ink);border-radius:15px;padding:14px 15px;text-align:left;font:inherit;font-size:15px;cursor:pointer;transition:.15s}
+.answer:hover{border-color:var(--accent);background:#f8f0e6}
+.answer:disabled{cursor:default;opacity:1}
+.answer.correct{background:#eaf1e9;border-color:#9ab09a;color:#35583d}
+.answer.wrong{background:#f7e9e5;border-color:#d5a49b;color:#8b4b42}
+.feedback{min-height:25px;margin:14px 0 4px;font-size:14px;color:var(--muted);font-weight:600}
+.actions{display:flex;gap:10px;margin-top:12px}
+button.primary{border:0;border-radius:14px;background:var(--accent);color:white;padding:14px 18px;font:inherit;font-weight:700;cursor:pointer;width:100%}
+button.primary:disabled{opacity:.45;cursor:not-allowed}
+.result{text-align:center;padding:10px 0}
+.score{font-family:Georgia,serif;font-size:52px;margin:12px 0;color:var(--accent)}
+.small{font-size:13px;color:var(--muted);line-height:1.5}
+.hidden{display:none}
+footer{text-align:center;color:var(--muted);font-size:11px;margin:18px 0}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">маленькая викторина</div>
+  <h1>Угадай факты обо мне 🤎</h1>
+  <div class="subtitle">20 вопросов · проверим, насколько хорошо ты меня знаешь</div>
+</header>
+<section class="card" id="quiz">
+  <div class="meta"><span id="counter">Вопрос 1 из 20</span><span id="scoreNow">Счёт: 0</span></div>
+  <div class="progress-line"><div class="progress-fill" id="progress"></div></div>
+  <div class="question" id="question"></div>
+  <div class="answers" id="answers"></div>
+  <div class="feedback" id="feedback" aria-live="polite"></div>
+  <button class="primary" id="next" disabled>Следующий вопрос →</button>
+</section>
+<section class="card result hidden" id="result">
+  <div class="eyebrow">викторина завершена</div>
+  <h1>Вот это результат! 🤎</h1>
+  <div class="score" id="finalScore"></div>
+  <p id="resultText"></p>
+  <p class="small">Спасибо, что прошёл(ла) викторину!</p>
+  <button class="primary" id="restart">Пройти ещё раз</button>
+</section>
+<footer>сделано с теплом · beige edition</footer>
+</main>
+<script>
+const questions = [
+["Сколько у меня было муток?",["1","2","3","4","5"],3],
+["Как звали мою первую мутку?",["Марк","Остап","Глеб","Борислав","Кирил"],1],
+["Целовалась я с кем-то?",["Да","Нет"],1],
+["Сколько раз я состояла в отношениях?",["0","1","2","3","4"],3],
+["Какие мутки были самые абьюзивные?",["С Максимом","С Кирилом","С Бориславом","С Глебом","Со всеми норм"],2],
+["С кем я больше времени провела в звонке?",["С Кирилом","С Глебом","С Максимом","С Бориславом","С Марком"],3],
+["С кем я больше в жизни общалась?",["С Кирилом","С Глебом","С Максимом","С Бориславом","С Марком"],2],
+["Кого я не любила?",["Кирила","Максима","Остапа","Марка","Борислава"],4],
+["Моё любимое слово/фраза с Максимом?",["невезуха","хз","неважно","что делаешь","как хочешь"],0],
+["На какого исполнителя меня подсадил Максим?",["Kai Angel","GONE.Fludd","Lil Morty","Pharaoh","лил кидд"],3],
+["С кем носила чёрную резинку?",["С Кирилом","С Остапом","С Максимом","С Бориславом","С Марком"],3],
+["Кто меня заблокировал, не сказав причину?",["Кирил","Максим","Остап","Марк","Борислав"],4],
+["Кто не хотел со мной гулять?",["Кирил","Максим","Остап","Марк","Борислав"],4],
+["Про кого мне все говорили, что он мне нафиг не надо?",["Кирила","Максима","Глеба","Марка","Борислава"],4],
+["Кто мне показывал фак просто так?",["Кирил","Максим","Глеб","Марк","Борислав"],3],
+["Кто рассказывал про все наши мелочи в общении друзьям?",["Кирил","Максим","Глеб","Марк","Борислав"],4],
+["С кем у нас был жёсткий метч?",["С Кирилом","С Остапом","С Максимом","С Бориславом","С Марком"],2],
+["Кто был у меня дома?",["Кирил","Максим","Остап","Марк","Борислав"],2],
+["Кто из бывших муток мне до сих пор пишет?",["Кирил","Глеб","Остап","Марк","Борислав"],2],
+["Кто мне часто дарил шоколадки?",["Кирил","Максим","Остап","Марк","Борислав"],4]
+];
+let index=0, score=0, locked=false;
+const $=id=>document.getElementById(id);
+function render(){
+ locked=false;
+ const q=questions[index];
+ $("counter").textContent=`Вопрос ${index+1} из ${questions.length}`;
+ $("scoreNow").textContent=`Счёт: ${score}`;
+ $("progress").style.width=`${index/questions.length*100}%`;
+ $("question").textContent=q[0];
+ $("answers").innerHTML="";
+ $("feedback").textContent="";
+ $("next").disabled=true;
+ $("next").textContent=index===questions.length-1?"Посмотреть результат ✨":"Следующий вопрос →";
+ q[1].forEach((answer,i)=>{
+  const b=document.createElement("button"); b.className="answer"; b.textContent=answer;
+  b.addEventListener("click",()=>choose(i)); $("answers").appendChild(b);
+ });
+}
+function choose(choice){
+ if(locked)return; locked=true;
+ const correct=questions[index][2];
+ [...$("answers").children].forEach((b,i)=>{
+  b.disabled=true;
+  if(i===correct)b.classList.add("correct");
+  else if(i===choice)b.classList.add("wrong");
+ });
+ if(choice===correct){score++;$("feedback").textContent="Правильно! Отлично знаешь меня 🤎";}
+ else $("feedback").textContent=`Не совсем! Правильный ответ: ${questions[index][1][correct]}.`;
+ $("scoreNow").textContent=`Счёт: ${score}`;
+ $("next").disabled=false;
+}
+$("next").addEventListener("click",()=>{
+ index++;
+ if(index<questions.length)render(); else finish();
+});
+function finish(){
+ $("quiz").classList.add("hidden"); $("result").classList.remove("hidden");
+ $("progress").style.width="100%";
+ $("finalScore").textContent=`${score} / ${questions.length}`;
+ $("resultText").textContent=score===20?"Идеально! Ты знаешь обо мне буквально всё!":score>=15?"Очень круто! Ты отлично меня знаешь.":score>=9?"Неплохо! Но кое-что ещё предстоит узнать.":"Кажется, нам есть о чём поболтать 😉";
+}
+$("restart").addEventListener("click",()=>{index=0;score=0;$("result").classList.add("hidden");$("quiz").classList.remove("hidden");render();});
+render();
+</script>
+</body>
+</html>
